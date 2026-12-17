@@ -1,0 +1,20 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Mini SIEM | Security Lab</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#0b1220;color:#e5edf7;font:15px system-ui,sans-serif}main{max-width:1100px;margin:auto;padding:40px 20px}header{display:flex;align-items:center;justify-content:space-between;gap:15px;flex-wrap:wrap}h1{margin:8px 0;font-size:36px}p{color:#aab9cc;line-height:1.5}.eyebrow{color:#6ee7b7;font-size:12px;letter-spacing:2px;font-weight:700}button,a{color:#0b1220;background:#6ee7b7;border:0;padding:12px 16px;border-radius:8px;font:600 14px system-ui;text-decoration:none;cursor:pointer}a{background:#e5edf7}.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:14px;margin:24px 0}.card,section{background:#131f31;border:1px solid #293a51;border-radius:12px;padding:18px}.card span{display:block;font-size:30px;font-weight:700;margin-top:7px}section{margin:16px 0;overflow:auto}h2{margin-top:0;font-size:19px}table{width:100%;border-collapse:collapse;min-width:480px}th,td{padding:12px;text-align:left;border-bottom:1px solid #293a51}th{color:#9fb0c6;font-size:12px;text-transform:uppercase}.alert{color:#fca5a5}#status{min-height:24px}
+</style></head><body><main>
+<header><div><div class="eyebrow">DEFENSIVE SECURITY LAB</div><h1>Mini SIEM</h1><p>Authentication monitoring · synthetic data only</p></div><div><button id="demo">Generate demo events</button> <a href="/docs">API docs</a></div></header>
+<p id="status" role="status"></p>
+<div class="stats"><div class="card">Recent events<span id="eventsCount">0</span></div><div class="card">Failed logins<span id="failCount">0</span></div><div class="card">Recent alerts<span id="alertsCount" class="alert">0</span></div></div>
+<section><h2>Detection alerts</h2><table><thead><tr><th>Source</th><th>Rule</th><th>Severity</th><th>Failures</th></tr></thead><tbody id="alerts"></tbody></table></section>
+<section><h2>Event history</h2><table><thead><tr><th>UTC time</th><th>Source</th><th>User</th><th>Outcome</th></tr></thead><tbody id="events"></tbody></table></section>
+<p>Local educational prototype. Counts cover up to the latest 100 records. Five failures in five minutes trigger an alert; repeat alerts are suppressed for five minutes.</p>
+</main><script>
+const $=id=>document.getElementById(id);
+function render(id,rows,keys){const body=$(id);body.replaceChildren();for(const item of rows){const tr=document.createElement('tr');for(const key of keys){const td=document.createElement('td');td.textContent=item[key];tr.append(td)}body.append(tr)}}
+async function data(url,options){const r=await fetch(url,options);if(!r.ok)throw new Error('Request failed');return r.json()}
+async function refresh(){try{const [events,alerts]=await Promise.all([data('/api/events'),data('/api/alerts')]);$('eventsCount').textContent=events.length;$('failCount').textContent=events.filter(e=>e.outcome==='failure').length;$('alertsCount').textContent=alerts.length;render('alerts',alerts,['source','rule','severity','failures']);render('events',events,['received_at','source','username','outcome'])}catch(e){$('status').textContent=e.message}}
+$('demo').addEventListener('click',async()=>{const button=$('demo');button.disabled=true;try{await data('/api/demo',{method:'POST'});$('status').textContent='Six synthetic events generated.';await refresh()}catch(e){$('status').textContent=e.message}finally{button.disabled=false}});
+refresh();
+</script></body></html>
